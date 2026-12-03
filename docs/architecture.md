@@ -236,3 +236,22 @@ The React application is a separate browser client. It communicates only with th
 - CORS is explicit and credentialed, with origins supplied by `CORS_ORIGINS`.
 - Dashboard metrics are calculated from actual paginated ticket responses and are limited to permitted API data.
 - Ticket comments and customer-agent conversations are not implemented because the backend has no comment API.
+
+## Stage 5 AI Ticket Intelligence
+
+AI analysis uses a provider abstraction behind `AIAnalysisProvider`. The OpenAI implementation reads `OPENAI_API_KEY`, `OPENAI_MODEL`, and `OPENAI_TIMEOUT_SECONDS` from settings and creates structured Pydantic output.
+
+The flow is:
+
+1. A permitted support user requests analysis for a ticket.
+2. The ticket service rechecks authentication and existing ticket visibility rules.
+3. The AI service creates a PENDING database record and audit request event.
+4. The provider analyzes only ticket subject, description, customer name, and existing category hint.
+5. Provider JSON is validated against Pydantic enums and key-information structures.
+6. Successful output is stored with provider/model/status metadata.
+7. Failed output is persisted as FAILED with a safe error message.
+8. The frontend displays latest/history records but does not mutate priority, status, or send a reply.
+
+AI records use `ticket_analyses` with a ticket foreign key and cascade deletion with the ticket. Multiple analyses are retained per ticket.
+
+Provider credentials are server-only. Missing credentials and provider failures return explicit 503-style analysis errors while the ticket system remains usable.

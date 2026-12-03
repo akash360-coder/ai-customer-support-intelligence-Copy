@@ -6,6 +6,16 @@ vi.mock("../../services/client", () => ({
     list: vi.fn().mockResolvedValue({ data: { items: [], total: 0, page: 1, page_size: 20, total_pages: 0 } }),
     create: vi.fn().mockResolvedValue({ data: { id: "ticket-1" } }),
     update: vi.fn().mockResolvedValue({ data: { id: "ticket-1", status: "RESOLVED" } }),
+    analyze: vi.fn().mockResolvedValue({
+      data: {
+        id: "analysis-1",
+        ticket_id: "ticket-1",
+        status: "COMPLETED",
+        category: "Bug report",
+      },
+    }),
+    latestAnalysis: vi.fn().mockResolvedValue({ data: null }),
+    analysisHistory: vi.fn().mockResolvedValue({ data: [] }),
   },
 }));
 
@@ -34,5 +44,14 @@ describe("ticket API requests", () => {
   it("sends status updates", async () => {
     await ticketsApi.update("ticket-1", { status: "RESOLVED" });
     expect(ticketsApi.update).toHaveBeenCalledWith("ticket-1", { status: "RESOLVED" });
+  });
+
+  it("requests AI analysis and latest history", async () => {
+    await ticketsApi.analyze("ticket-1");
+    await ticketsApi.latestAnalysis("ticket-1");
+    await ticketsApi.analysisHistory("ticket-1");
+    expect(ticketsApi.analyze).toHaveBeenCalledWith("ticket-1");
+    expect(ticketsApi.latestAnalysis).toHaveBeenCalledWith("ticket-1");
+    expect(ticketsApi.analysisHistory).toHaveBeenCalledWith("ticket-1");
   });
 });

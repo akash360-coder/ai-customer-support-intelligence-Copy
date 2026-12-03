@@ -10,6 +10,7 @@ from app.models.enums import TicketPriority, TicketStatus
 
 if TYPE_CHECKING:
     from app.models.support_team import SupportTeam
+    from app.models.ticket_analysis import TicketAnalysis
     from app.models.user import User
 
 
@@ -45,6 +46,10 @@ class Ticket(TimestampMixin, Base):
 
     assigned_team: Mapped["SupportTeam | None"] = relationship(back_populates="tickets")
     assigned_user: Mapped["User | None"] = relationship(foreign_keys=[assigned_user_id])
+    analyses: Mapped[list["TicketAnalysis"]] = relationship(
+        back_populates="ticket",
+        cascade="all, delete-orphan",
+    )
 
     __table_args__ = (
         Index("ix_tickets_status", "status"),

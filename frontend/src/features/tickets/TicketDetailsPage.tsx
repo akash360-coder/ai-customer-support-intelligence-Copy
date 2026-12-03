@@ -14,6 +14,7 @@ export function TicketDetailsPage() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
   const [error, setError] = useState("");
+  const [analysisError, setAnalysisError] = useState("");
   const ticket = useQuery({
     queryKey: ["ticket", ticketId],
     queryFn: () => ticketsApi.get(ticketId!).then((response) => response.data),
@@ -23,6 +24,25 @@ export function TicketDetailsPage() {
     queryKey: ["ticket-history", ticketId],
     queryFn: () => ticketsApi.history(ticketId!).then((response) => response.data),
     enabled: Boolean(ticketId),
+  });
+  const latestAnalysis = useQuery({
+    queryKey: ["ticket-ai-latest", ticketId],
+    queryFn: () => ticketsApi.latestAnalysis(ticketId!).then((response) => response.data),
+    enabled: Boolean(ticketId),
+  });
+  const analysisHistory = useQuery({
+    queryKey: ["ticket-ai-history", ticketId],
+    queryFn: () => ticketsApi.analysisHistory(ticketId!).then((response) => response.data),
+    enabled: Boolean(ticketId),
+  });
+  const analyzeMutation = useMutation({
+    mutationFn: () => ticketsApi.analyze(ticketId!),
+    onSuccess: () => {
+      setAnalysisError("");
+      void queryClient.invalidateQueries({ queryKey: ["ticket-ai-latest", ticketId] });
+      void queryClient.invalidateQueries({ queryKey: ["ticket-ai-history", ticketId] });
+    },
+    onError: (caught) => setAnalysisError(getApiError(caught, "Unable to analyze this ticket.")),
   });
   const teams = useQuery({ queryKey: ["teams"], queryFn: () => teamsApi.list().then((response) => response.data) });
   const users = useQuery({ queryKey: ["users"], queryFn: () => usersApi.list().then((response) => response.data), enabled: user?.role === "ADMIN" });
@@ -100,6 +120,71 @@ export function TicketDetailsPage() {
               )}
             </Card>
           )}
+          <Card className="p-5">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="text-sm font-semibold">AI analysis</h2>
+                <p className="mt-1 text-xs text-slate-500">Recommendations only; no automatic changes or replies.</p>
+              </div>
+              {user?.role !== "CUSTOMER" && (
+                <button
+                  onClick={() => analyzeMutation.mutate()}
+                  disabled={analyzeMutation.isPending}
+                  className="flex shrink-0 items-center gap-2 rounded-lg bg-slate-950 px-3 py-2 text-xs font-semibold text-white disabled:opacity-60"
+                >
+                  {analyzeMutation.isPending && <LoaderCircle className="animate-spin" size={14} />}
+                  Analyze with AI
+                </button>
+              )}
+            </div>
+            {analysisError && (
+              <div className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs text-red-700" role="alert">
+                {analysisError}
+              </div>
+            )}
+            {latestAnalysis.isLoading ? (
+              <div className="py-6 text-xs text-slate-500">Loading analysis...</div>
+            ) : latestAnalysis.isError ? (
+              <div className="py-6 text-xs text-red-700">Unable to load AI analysis.</div>
+            ) : latestAnalysis.data ? (
+              latestAnalysis.data.status === "COMPLETED" ? (
+                <div className="mt-5 space-y-4">
+                  <div className="grid grid-cols-3 gap-2">
+                    <div className="rounded-lg bg-slate-50 p-3"><p className="text-[10px] uppercase text-slate-500">Category</p><p className="mt-1 text-xs font-semibold">{latestAnalysis.data.category}</p></div>
+                    <div className="rounded-lg bg-slate-50 p-3"><p className="text-[10px] uppercase text-slate-500">Priority</p><p className="mt-1 text-xs font-semibold">{latestAnalysis.data.priority}</p></div>
+                    <div className="rounded-lg bg-slate-50 p-3"><p className="text-[10px] uppercase text-slate-500">Sentiment</p><p className="mt-1 text-xs font-semibold">{latestAnalysis.data.sentiment}</p></div>
+                  </div>
+                  <div><p className="text-xs font-semibold">Summary</p><p className="mt-2 text-xs leading-5 text-slate-600">{latestAnalysis.data.summary}</p></div>
+                  {latestAnalysis.data.key_information && (
+                    <div>
+                      <p className="text-xs font-semibold">Key information</p>
+                      <p className="mt-2 text-xs text-slate-600"><span className="font-medium">Main issue:</span> {latestAnalysis.data.key_information.main_issue}</p>
+                      {latestAnalysis.data.key_information.error_messages.length > 0 && (
+                        <p className="mt-1 text-xs text-slate-600"><span className="font-medium">Errors:</span> {latestAnalysis.data.key_information.error_messages.join(", ")}</p>
+                      )}
+                      {latestAnalysis.data.key_information.product_references.length > 0 && (
+                        <p className="mt-1 text-xs text-slate-600"><span className="font-medium">References:</span> {latestAnalysis.data.key_information.product_references.join(", ")}</p>
+                      )}
+                    </div>
+                  )}
+                  <div><p className="text-xs font-semibold">Suggested response</p><p className="mt-2 whitespace-pre-wrap rounded-lg border border-slate-200 bg-slate-50 p-3 text-xs leading-5 text-slate-600">{latestAnalysis.data.suggested_response}</p></div>
+                  {user?.role !== "CUSTOMER" && analysisHistory.data && analysisHistory.data.length > 1 && (
+                    <p className="text-[11px] text-slate-400">{analysisHistory.data.length} analyses are preserved for this ticket.</p>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 text-xs text-red-700">
+                  {latestAnalysis.data.status === "FAILED"
+                    ? latestAnalysis.data.error_message ?? "AI analysis failed."
+                    : "AI analysis is pending."}
+                </div>
+              )
+            ) : (
+              <div className="py-6 text-xs text-slate-500">
+                {user?.role === "CUSTOMER" ? "No AI analysis is available." : "No AI analysis has been generated."}
+              </div>
+            )}
+          </Card>
           <Card className="p-5">
             <h2 className="text-sm font-semibold">Activity history</h2>
             {history.isLoading ? <div className="py-6 text-sm text-slate-500">Loading history...</div> : history.isError ? <div className="py-6 text-sm text-red-700">Unable to load history.</div> : history.data?.length ? (

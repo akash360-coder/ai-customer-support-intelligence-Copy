@@ -4,7 +4,31 @@
 
 AI Customer Support & Ticket Intelligence System is a planned full-stack business application for managing customer support tickets with AI-assisted classification, sentiment analysis, prioritization, response suggestions, routing, and knowledge-base retrieval.
 
-This repository contains the Stage 1 project foundation and the implemented Stage 2 backend foundation. AI behavior is not implemented.
+This repository contains the implemented project foundation through Stage 5. AI analysis is provider-backed and optional; the application remains usable when OpenAI credentials are missing.
+
+## AI Analysis
+
+Authorized users can request ticket analysis from the ticket details page. Results include category, suggested priority, sentiment, a factual summary, key information, and a draft suggested response.
+
+The result is persisted as one record in an analysis history; it never changes the ticket's actual status or priority and never sends a response to the customer.
+
+Configure a local OpenAI credential with:
+
+```text
+OPENAI_API_KEY=replace_with_openai_api_key
+OPENAI_MODEL=gpt-4o-mini
+OPENAI_TIMEOUT_SECONDS=30
+```
+
+Never commit `.env` or real API credentials. If `OPENAI_API_KEY` is absent, analysis endpoints return a clear service-unavailable error and the rest of the application remains available.
+
+Stage 5 AI endpoints:
+
+| Method | Endpoint | Purpose |
+| --- | --- | --- |
+| `POST` | `/api/v1/tickets/{ticket_id}/ai-analysis` | Generate and persist one analysis |
+| `GET` | `/api/v1/tickets/{ticket_id}/ai-analysis/latest` | Retrieve the latest analysis |
+| `GET` | `/api/v1/tickets/{ticket_id}/ai-analysis/history` | Retrieve preserved analysis history |
 
 ## Frontend Features
 

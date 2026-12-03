@@ -61,3 +61,27 @@ export interface AuditEntry {
   new_value: string | null;
   created_at: string;
 }
+
+export interface ExtractedKeyInformation {
+  main_issue: string;
+  product_references: string[];
+  important_dates: string[];
+  error_messages: string[];
+  other_details: string[];
+}
+
+export interface TicketAnalysis {
+  id: string;
+  ticket_id: string;
+  category: string | null;
+  priority: string | null;
+  sentiment: string | null;
+  summary: string | null;
+  suggested_response: string | null;
+  key_information: ExtractedKeyInformation | null;
+  provider: string;
+  model: string;
+  status: "PENDING" | "COMPLETED" | "FAILED";
+  error_message: string | null;
+  created_at: string;
+}

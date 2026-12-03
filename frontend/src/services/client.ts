@@ -1,6 +1,7 @@
 import { api } from "./api";
 import type {
   AuditEntry,
+  TicketAnalysis,
   PaginatedTickets,
   Team,
   Ticket,
@@ -42,6 +43,12 @@ export const ticketsApi = {
     api.patch<Ticket>(`/tickets/${id}`, payload),
   delete: (id: string) => api.delete(`/tickets/${id}`),
   history: (id: string) => api.get<AuditEntry[]>(`/tickets/${id}/history`),
+  analyze: (id: string) =>
+    api.post<TicketAnalysis>(`/tickets/${id}/ai-analysis`),
+  latestAnalysis: (id: string) =>
+    api.get<TicketAnalysis | null>(`/tickets/${id}/ai-analysis/latest`),
+  analysisHistory: (id: string) =>
+    api.get<TicketAnalysis[]>(`/tickets/${id}/ai-analysis/history`),
 };
 
 export const teamsApi = {
