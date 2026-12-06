@@ -1,7 +1,7 @@
 import uuid
 from typing import TYPE_CHECKING
 
-from sqlalchemy import Boolean, ForeignKey, String
+from sqlalchemy import Boolean, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -34,3 +34,5 @@ class User(TimestampMixin, Base):
 
     audit_logs: Mapped[list["AuditLog"]] = relationship(back_populates="actor")
     support_team: Mapped["SupportTeam | None"] = relationship(back_populates="members")
+
+    __table_args__ = (Index("ix_users_support_team_id", "support_team_id"),)

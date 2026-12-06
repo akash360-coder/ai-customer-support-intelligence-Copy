@@ -37,11 +37,24 @@ class TicketUpdate(BaseModel):
     assigned_team_id: UUID | None = None
     assigned_user_id: UUID | None = None
 
+    @field_validator(
+        "subject",
+        "description",
+        "customer_name",
+        "customer_email",
+        "status",
+        "priority",
+        mode="before",
+    )
+    @classmethod
+    def reject_null_non_nullable_fields(cls, value: object) -> object:
+        if value is None:
+            raise ValueError("This field cannot be null")
+        return value
+
     @field_validator("customer_email")
     @classmethod
-    def validate_email(cls, value: str | None) -> str | None:
-        if value is None:
-            return None
+    def validate_email(cls, value: str) -> str:
         if re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", value) is None:
             raise ValueError("Invalid customer email")
         return value.lower()

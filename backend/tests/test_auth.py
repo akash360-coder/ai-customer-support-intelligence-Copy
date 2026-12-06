@@ -305,8 +305,99 @@ async def test_support_agent_ticket_permissions(client):
         headers=headers,
         json={"status": "WAITING_FOR_CUSTOMER"},
     )
+    assignment_response = await client.patch(
+        f"/api/v1/tickets/{assigned.json()['id']}",
+        headers=headers,
+        json={"assigned_user_id": None},
+    )
 
     assert assigned_response.status_code == 200
     assert update_response.status_code == 200
+    assert assignment_response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_team_lead_cannot_create_ticket_for_another_team(client):
+    own_team = await client.post("/api/v1/teams", json={"name": "Lead Own Team"})
+    other_team = await client.post("/api/v1/teams", json={"name": "Lead Other Team"})
+    lead = await client.post(
+        "/api/v1/users",
+        json={
+            "full_name": "Assignment Lead",
+            "email": "assignment-lead@example.com",
+            "password": "AssignmentLead1!",
+            "role": "TEAM_LEAD",
+            "support_team_id": own_team.json()["id"],
+        },
+    )
+    assert lead.status_code == 201
+    login = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "assignment-lead@example.com", "password": "AssignmentLead1!"},
+    )
+
+    response = await client.post(
+        "/api/v1/tickets",
+        headers={"Authorization": f"Bearer {login.json()['access_token']}"},
+        json={
+            "subject": "Out of team",
+            "description": "This ticket targets another team.",
+            "customer_name": "Customer",
+            "customer_email": "customer@example.com",
+            "assigned_team_id": other_team.json()["id"],
+        },
+    )
+
+    assert response.status_code == 403
+
+
+@pytest.mark.asyncio
+async def test_user_email_update_rejects_duplicate_without_changing_user(client):
+    first = await client.post(
+        "/api/v1/users",
+        json={
+            "full_name": "First User",
+            "email": "first-user@example.com",
+            "password": "FirstUserPass1!",
+            "role": "SUPPORT_AGENT",
+        },
+    )
+    second = await client.post(
+        "/api/v1/users",
+        json={
+            "full_name": "Second User",
+            "email": "second-user@example.com",
+            "password": "SecondUserPass1!",
+            "role": "SUPPORT_AGENT",
+        },
+    )
+
+    response = await client.patch(
+        f"/api/v1/users/{second.json()['id']}",
+        json={
+            "full_name": "Changed Name",
+            "email": "FIRST-USER@EXAMPLE.COM",
+        },
+    )
+    unchanged = await client.get(f"/api/v1/users/{second.json()['id']}")
+
+    assert first.status_code == 201
+    assert second.status_code == 201
+    assert response.status_code == 409
+    assert unchanged.json()["full_name"] == "Second User"
+    assert unchanged.json()["email"] == "second-user@example.com"
+
+
+@pytest.mark.asyncio
+async def test_validation_errors_do_not_echo_submitted_password(client):
+    sensitive_value = "SensitivePasswordValue-" + ("x" * 130)
+    response = await client.post(
+        "/api/v1/auth/login",
+        json={"email": "invalid@example.com", "password": sensitive_value},
+    )
+
+    assert response.status_code == 422
+    assert sensitive_value not in response.text
+    assert '"input"' not in response.text
 
 

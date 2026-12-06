@@ -55,5 +55,6 @@ class Ticket(TimestampMixin, Base):
         Index("ix_tickets_status", "status"),
         Index("ix_tickets_priority", "priority"),
         Index("ix_tickets_assigned_team_id", "assigned_team_id"),
+        Index("ix_tickets_assigned_user_id", "assigned_user_id"),
         Index("ix_tickets_created_at", "created_at"),
     )

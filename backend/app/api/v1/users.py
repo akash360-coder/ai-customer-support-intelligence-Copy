@@ -1,6 +1,6 @@
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.auth import require_roles
@@ -8,6 +8,7 @@ from app.db.session import get_db
 from app.models.enums import UserRole
 from app.models.user import User
 from app.schemas.auth import UserResponse
+from app.schemas.common import PaginatedResponse
 from app.schemas.user import UserCreate, UserUpdate
 from app.services.user_service import UserService
 
@@ -31,11 +32,27 @@ async def create_user(
     return await service.create(data, actor)
 
 
-@router.get("", response_model=list[UserResponse])
+@router.get(
+    "",
+    response_model=list[UserResponse] | PaginatedResponse[UserResponse],
+)
 async def list_users(
+    page: int | None = Query(default=None, ge=1),
+    page_size: int | None = Query(default=None, ge=1, le=100),
+    search: str | None = Query(default=None, max_length=200),
+    role: UserRole | None = None,
+    is_active: bool | None = None,
     service: UserService = Depends(get_user_service),
-) -> list:
-    return await service.list()
+) -> list[User] | dict:
+    if all(value is None for value in (page, page_size, search, role, is_active)):
+        return await service.list()
+    return await service.list_paginated(
+        page=page or 1,
+        page_size=page_size or 20,
+        search=search,
+        role=role,
+        is_active=is_active,
+    )
 
 
 @router.get("/{user_id}", response_model=UserResponse)

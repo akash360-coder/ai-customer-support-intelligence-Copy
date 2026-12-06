@@ -92,7 +92,6 @@ async def request_validation_handler(
             "type": error["type"],
             "loc": error["loc"],
             "msg": error["msg"],
-            "input": str(error["input"]) if error.get("input") is not None else None,
         }
         for error in exc.errors()
     ]

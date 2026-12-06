@@ -30,6 +30,7 @@ async def create_ticket(
 async def list_tickets(
     page: int = Query(default=1, ge=1),
     page_size: int = Query(default=20, ge=1, le=100),
+    search: str | None = Query(default=None, max_length=200),
     ticket_status: TicketStatus | None = Query(default=None, alias="status"),
     priority: TicketPriority | None = None,
     assigned_team_id: UUID | None = None,
@@ -39,6 +40,7 @@ async def list_tickets(
     return await service.list(
         page=page,
         page_size=page_size,
+        search=search,
         status=ticket_status.value if ticket_status else None,
         priority=priority.value if priority else None,
         assigned_team_id=assigned_team_id,

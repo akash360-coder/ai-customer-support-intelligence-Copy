@@ -67,8 +67,9 @@ TanStack Query handles server data caching and invalidation. sessionStorage hold
 - PostgreSQL models for tickets, users, support teams, and audit logs.
 - Ticket creation, retrieval, listing, update, and deletion.
 - Ticket status and priority validation.
-- Team assignment validation and team CRUD listing/creation.
-- Paginated ticket listing with status, priority, and team filters.
+- Team assignment validation and team detail, create, update, and safe deletion operations.
+- Paginated ticket listing with full-dataset search, status, priority, and team filters.
+- Administrator user search, filters, and pagination; the unfiltered `GET /users` response remains a list for existing clients.
 - Creation, update, assignment, status, and deletion audit entries.
 - Ticket history endpoint.
 - Database health reporting.
@@ -245,7 +246,7 @@ npm run build
 
 ### 5. Database
 
-Provision PostgreSQL and set `DATABASE_URL` in `.env`. Schema migrations and seed data are not implemented in this foundation stage.
+Provision PostgreSQL and set `DATABASE_URL` in the root `.env`. Backend settings load the root `.env` and then `backend/.env` (if present), regardless of whether commands run from the project root or `backend/`; values in `backend/.env` take precedence when both files exist. The Alembic migrations are included in this repository. The `create_admin` script can create the first administrator after applying them.
 
 Create a local database and apply migrations:
 
@@ -292,12 +293,19 @@ cd backend
 | `GET` | `/api/v1/tickets/{ticket_id}/history` | Retrieve ticket audit history |
 | `GET` | `/api/v1/teams` | List support teams |
 | `POST` | `/api/v1/teams` | Create a support team |
+| `GET` | `/api/v1/teams/{team_id}` | Retrieve a support team |
+| `PATCH` | `/api/v1/teams/{team_id}` | Update team name, description, or active status (administrators) |
+| `DELETE` | `/api/v1/teams/{team_id}` | Delete an unreferenced team; teams with ticket or user relationships must be deactivated instead (administrators) |
 | `POST` | `/api/v1/auth/register` | Register a customer account |
 | `POST` | `/api/v1/auth/login` | Login and receive a JWT |
 | `GET` | `/api/v1/auth/me` | Return the current user |
 | `POST` | `/api/v1/auth/change-password` | Change the current user's password |
 | `POST` | `/api/v1/users` | Administrator creates a user |
 | `GET` | `/api/v1/users` | Administrator lists users |
+
+`GET /api/v1/tickets` accepts `search`, `status`, `priority`, `assigned_team_id`, `page`, and `page_size`. Search matches subject, description, customer name, and customer email across the caller's permitted ticket set before pagination. Ticket results retain the `{items, total, page, page_size, total_pages}` shape.
+
+Administrators can filter `GET /api/v1/users` with `search`, `role`, and `is_active`, and request `page`/`page_size` pagination. Supplying any query parameter returns the same pagination shape as ticket listing; omitting all query parameters preserves the legacy plain-list response.
 | `GET` | `/api/v1/users/{user_id}` | Administrator retrieves a user |
 | `PATCH` | `/api/v1/users/{user_id}` | Administrator updates a user |
 
